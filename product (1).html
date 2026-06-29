@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Product Details - My Shop</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <header>
+        <div class="logo">My Shop</div>
+        <div class="nav-links">
+            <a href="index.html">Back to Products</a>
+            <a href="cart.html" id="cart-btn">Cart (0)</a>
+        </div>
+    </header>
+
+    <main>
+        <div id="product-detail" class="product-detail">
+            <p>Loading product...</p>
+        </div>
+    </main>
+
+    <script>
+        function getCart() {
+            var cart = localStorage.getItem('cart');
+            if (cart) {
+                return JSON.parse(cart);
+            }
+            return [];
+        }
+
+        function saveCart(cart) {
+            localStorage.setItem('cart', JSON.stringify(cart));
+        }
+
+        function updateCartCount() {
+            var cart = getCart();
+            var cartBtn = document.getElementById('cart-btn');
+            cartBtn.innerText = 'Cart (' + cart.length + ')';
+        }
+
+        function toINR(usd) {
+            return 'Rs. ' + (usd * 100).toFixed(2);
+        }
+
+        function addToCart(product) {
+            var cart = getCart();
+            var isDuplicate = false;
+            
+            for (var i = 0; i < cart.length; i++) {
+                if (cart[i].id === product.id) {
+                    isDuplicate = true;
+                    break;
+                }
+            }
+            
+            if (isDuplicate) {
+                alert('This product is already in your cart!');
+            } else {
+                cart.push(product);
+                saveCart(cart);
+                updateCartCount();
+                alert('Item added to cart!');
+            }
+        }
+
+        async function loadProduct() {
+            var params = new URLSearchParams(window.location.search);
+            var id = params.get('id');
+            
+            if (!id) {
+                document.getElementById('product-detail').innerHTML = '<p>Product not found.</p>';
+                return;
+            }
+
+            try {
+                var response = await fetch('https://dummyjson.com/products/' + id);
+                var product = await response.json();
+                var container = document.getElementById('product-detail');
+                
+                container.innerHTML = '';
+                
+                var img = document.createElement('img');
+                img.src = product.thumbnail;
+                img.alt = product.title;
+                img.className = 'detail-img';
+                
+                var title = document.createElement('h2');
+                title.innerText = product.title;
+                
+                var category = document.createElement('p');
+                category.innerText = 'Category: ' + product.category;
+                
+                var price = document.createElement('p');
+                price.className = 'price';
+                price.innerText = toINR(product.price);
+                
+                var stock = document.createElement('p');
+                stock.innerText = 'Stock: ' + product.stock;
+                
+                var desc = document.createElement('p');
+                desc.innerText = product.description;
+                
+                var addBtn = document.createElement('button');
+                addBtn.innerText = 'Add to Cart';
+                addBtn.onclick = function() {
+                    addToCart({
+                        id: product.id,
+                        title: product.title,
+                        price: product.price,
+                        thumbnail: product.thumbnail
+                    });
+                };
+                
+                container.appendChild(img);
+                container.appendChild(title);
+                container.appendChild(category);
+                container.appendChild(price);
+                container.appendChild(stock);
+                container.appendChild(desc);
+                container.appendChild(addBtn);
+                
+            } catch (error) {
+                console.error("Error loading product:", error);
+                document.getElementById('product-detail').innerHTML = '<p>Error loading product details.</p>';
+            }
+        }
+
+        updateCartCount();
+        loadProduct();
+    </script>
+</body>
+</html>

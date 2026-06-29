@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Your Cart - My Shop</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <header>
+        <div class="logo">My Shop</div>
+        <div class="nav-links">
+            <a href="index.html">Back to Products</a>
+        </div>
+    </header>
+
+    <main>
+        <h2>Your Cart</h2>
+        <div id="cart-container">
+            <div id="cart-items" class="cart-items">
+                <!-- Cart items load here -->
+            </div>
+            
+            <hr>
+            
+            <div id="bill-summary" class="bill-summary">
+                <!-- Summary loads here -->
+            </div>
+        </div>
+    </main>
+
+    <script>
+        function getCart() {
+            var cart = localStorage.getItem('cart');
+            if (cart) {
+                return JSON.parse(cart);
+            }
+            return [];
+        }
+
+        function saveCart(cart) {
+            localStorage.setItem('cart', JSON.stringify(cart));
+        }
+
+        function toINR(usd) {
+            return 'Rs. ' + (usd * 100).toFixed(2);
+        }
+
+        function removeFromCart(id) {
+            var cart = getCart();
+            var newCart = cart.filter(function(item) { 
+                return item.id !== id; 
+            });
+            saveCart(newCart);
+            renderCart();
+        }
+
+        function renderCart() {
+            var cart = getCart();
+            var itemsContainer = document.getElementById('cart-items');
+            var summaryContainer = document.getElementById('bill-summary');
+            
+            itemsContainer.innerHTML = '';
+            
+            if (cart.length === 0) {
+                itemsContainer.innerHTML = '<p>Your cart is empty.</p>';
+                summaryContainer.innerHTML = '';
+                return;
+            }
+            
+            var totalPriceUsd = 0;
+            
+            for (var i = 0; i < cart.length; i++) {
+                var item = cart[i];
+                totalPriceUsd += item.price;
+                
+                var row = document.createElement('div');
+                row.className = 'cart-item';
+                
+                var img = document.createElement('img');
+                img.src = item.thumbnail;
+                img.alt = item.title;
+                img.className = 'cart-thumbnail';
+                
+                var title = document.createElement('h3');
+                title.innerText = item.title;
+                
+                var price = document.createElement('p');
+                price.innerText = toINR(item.price);
+                
+                var removeBtn = document.createElement('button');
+                removeBtn.innerText = 'Remove';
+                removeBtn.onclick = (function(itemId) {
+                    return function() {
+                        removeFromCart(itemId);
+                    };
+                })(item.id);
+                
+                row.appendChild(img);
+                row.appendChild(title);
+                row.appendChild(price);
+                row.appendChild(removeBtn);
+                
+                itemsContainer.appendChild(row);
+            }
+            
+            var totalItems = document.createElement('p');
+            totalItems.innerText = 'Total Items: ' + cart.length;
+            
+            var totalAmount = document.createElement('h3');
+            totalAmount.innerText = 'Total Price: ' + toINR(totalPriceUsd);
+            
+            var note = document.createElement('small');
+            note.innerText = '1 USD = Rs. 100';
+            
+            summaryContainer.innerHTML = '';
+            summaryContainer.appendChild(totalItems);
+            summaryContainer.appendChild(totalAmount);
+            summaryContainer.appendChild(note);
+        }
+
+        renderCart();
+    </script>
+</body>
+</html>
